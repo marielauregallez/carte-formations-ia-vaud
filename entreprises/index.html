@@ -27,10 +27,10 @@
     line-height: 1.5;
   }
   .topbar, header, .chooser, main {
-    max-width: 1120px;
+    max-width: 1680px;
     margin: 0 auto;
-    padding-left: 24px;
-    padding-right: 24px;
+    padding-left: clamp(24px, 3vw, 48px);
+    padding-right: clamp(24px, 3vw, 48px);
   }
   .topbar {
     display: flex;
@@ -83,6 +83,11 @@
     backdrop-filter: blur(8px);
     padding-top: 18px;
     padding-bottom: 12px;
+  }
+  .questions { display: grid; gap: 4px 40px; }
+  @media (min-width: 1100px) {
+    .questions { grid-template-columns: 1fr 1fr; }
+    .questions .span-wide { grid-column: 1 / -1; }
   }
   .dim-label {
     width: 100%;
@@ -170,8 +175,8 @@
   .hint { margin: 0 0 16px; color: var(--muted); font-size: 0.95rem; }
   .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 18px;
   }
   article.offer {
     background: #fff;
@@ -286,6 +291,9 @@
     max-width: 75ch;
   }
   .foot a { color: var(--blue); font-weight: 600; }
+  @media (min-width: 1900px) {
+    .topbar, header, .chooser, main { max-width: 92vw; }
+  }
   @media (max-width: 720px) {
     .chooser { position: static; }
     .topbar, header, .chooser, main { padding-left: 16px; padding-right: 16px; }
@@ -303,6 +311,7 @@
   <p class="sub">Canton de Vaud. Quelques questions pour repérer une offre adaptée à votre entreprise. Sans réponse, le catalogue complet est affiché, des formations les plus courtes aux parcours les plus longs.</p>
 </header>
 <div class="chooser">
+  <div class="questions">
   <fieldset>
     <legend>Qui former ?</legend>
     <div class="filters" id="f-profil"></div>
@@ -311,17 +320,18 @@
     <legend>Combien de temps peut-on y consacrer ?</legend>
     <div class="filters" id="f-duree"></div>
   </fieldset>
-  <fieldset>
+  <fieldset class="span-wide">
     <legend>En quelle langue, et sous quelle forme ?</legend>
     <p class="dim-label">Langue</p>
     <div class="filters" id="f-langue"></div>
     <p class="dim-label" style="margin-top:10px">Forme</p>
     <div class="filters" id="f-forme"></div>
   </fieldset>
-  <fieldset>
+  <fieldset class="span-wide">
     <legend>Quel acteur ?</legend>
     <div class="filters" id="f-acteur"></div>
   </fieldset>
+  </div>
   <div class="results-bar">
     <p id="summary"></p>
     <button type="button" class="text-btn" id="show-all" hidden>Voir toutes les formations</button>
