@@ -15,6 +15,8 @@
     --muted: #5c6d8a;
     --line: rgba(14, 64, 145, 0.16);
     --pill: radial-gradient(130% 78% at 84% 86%, #0e4091, #5888d7);
+    --page: 1248px;
+    --gutter: 24px;
   }
   * { box-sizing: border-box; }
   body {
@@ -28,10 +30,10 @@
     line-height: 1.5;
   }
   .topbar, header, .chooser, main {
-    max-width: 1680px;
+    max-width: var(--page);
     margin: 0 auto;
-    padding-left: clamp(24px, 3vw, 48px);
-    padding-right: clamp(24px, 3vw, 48px);
+    padding-left: var(--gutter);
+    padding-right: var(--gutter);
   }
   .topbar {
     display: flex;
@@ -56,9 +58,9 @@
     text-decoration: none;
   }
   .top-link:hover, .brand:hover { text-decoration: underline; }
-  header { padding-top: 12px; padding-bottom: 8px; }
+  header { padding-top: 56px; padding-bottom: 8px; }
   h1 {
-    margin: 0 0 14px;
+    margin: 0 0 18px;
     max-width: 16ch;
     color: var(--blue);
     font-family: Montserrat, sans-serif;
@@ -82,10 +84,10 @@
     z-index: 2;
     background: rgba(255, 255, 255, 0.92);
     backdrop-filter: blur(8px);
-    padding-top: 18px;
-    padding-bottom: 12px;
+    padding-top: 28px;
+    padding-bottom: 16px;
   }
-  .questions { display: grid; gap: 4px 40px; }
+  .questions { display: grid; gap: 16px 28px; }
   @media (min-width: 1100px) {
     .questions { grid-template-columns: 1fr 1fr; }
     .questions .span-wide { grid-column: 1 / -1; }
@@ -147,7 +149,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding: 10px 0 2px;
+    padding: 16px 0 0;
     flex-wrap: wrap;
   }
   .results-bar p {
@@ -158,10 +160,10 @@
     font-weight: 700;
   }
   .text-btn[hidden] { display: none; }
-  main { padding-bottom: 64px; }
-  .group { margin-top: 36px; }
+  main { padding-bottom: 80px; }
+  .group { margin-top: 40px; }
   .group h2 {
-    margin: 0 0 4px;
+    margin: 0 0 12px;
     color: var(--blue);
     font-family: Montserrat, sans-serif;
     font-size: clamp(2rem, 2.6vw, 2.5rem);
@@ -177,7 +179,7 @@
   .cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-    gap: 22px;
+    gap: 24px;
   }
   article.offer {
     background: #fff;
@@ -286,17 +288,15 @@
     font-weight: 600;
   }
   .foot {
-    margin-top: 36px;
+    margin-top: 40px;
     color: var(--muted);
     font-size: 1rem;
     max-width: 75ch;
   }
   .foot a { color: var(--blue); font-weight: 600; }
-  @media (min-width: 1900px) {
-    .topbar, header, .chooser, main { max-width: 92vw; }
-  }
   @media (max-width: 720px) {
     .chooser { position: static; }
+    header { padding-top: 28px; }
     .topbar, header, .chooser, main { padding-left: 16px; padding-right: 16px; }
     .topbar { min-height: 64px; }
   }
