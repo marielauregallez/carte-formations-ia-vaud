@@ -19,14 +19,18 @@
     --gutter: 24px;
   }
   * { box-sizing: border-box; }
+  html {
+    background-color: #fff;
+    background-image: radial-gradient(51vw 26vh at 52% 0, rgba(162, 197, 255, 0.88), rgba(255, 255, 255, 0) 79%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+  }
   body {
     margin: 0;
     font-family: "DM Sans", "Segoe UI", sans-serif;
     font-size: 17px;
     color: var(--ink);
-    background-color: #fff;
-    background-image: radial-gradient(51% 26% at 52% 0, rgba(162, 197, 255, 0.88), rgba(255, 255, 255, 0) 79%);
-    background-repeat: no-repeat;
+    background: transparent;
     line-height: 1.5;
   }
   .topbar, header, .chooser, main {
