@@ -120,6 +120,12 @@
     font-weight: 600;
     cursor: pointer;
   }
+  .filters button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .filters button .swatch { width: 8px; height: 8px; margin-top: 0; }
   .filters button[aria-pressed="true"] {
     background: var(--pill);
     color: #fff;
@@ -294,7 +300,7 @@
 </div>
 <header>
   <h1>Choisir une formation IA</h1>
-  <p class="sub">Canton de Vaud. Trois questions pour repérer une offre adaptée à votre entreprise. Sans réponse, le catalogue complet est affiché, des formations les plus courtes aux parcours les plus longs.</p>
+  <p class="sub">Canton de Vaud. Quelques questions pour repérer une offre adaptée à votre entreprise. Sans réponse, le catalogue complet est affiché, des formations les plus courtes aux parcours les plus longs.</p>
 </header>
 <div class="chooser">
   <fieldset>
@@ -312,6 +318,10 @@
     <p class="dim-label" style="margin-top:10px">Forme</p>
     <div class="filters" id="f-forme"></div>
   </fieldset>
+  <fieldset>
+    <legend>Quel acteur ?</legend>
+    <div class="filters" id="f-acteur"></div>
+  </fieldset>
   <div class="results-bar">
     <p id="summary"></p>
     <button type="button" class="text-btn" id="show-all" hidden>Voir toutes les formations</button>
@@ -319,7 +329,7 @@
 </div>
 <main>
   <div id="list"></div>
-  <p class="foot">Le tri reprend le public, la durée et la langue du catalogue. Une offre peut correspondre à plusieurs profils. La liste complète comprend aussi les ateliers destinés aux enseignants et les programmes connexes, signalés sur la fiche. Les durées marquées « à confirmer » viennent du catalogue source. Les sessions en anglais avec le français sur demande le précisent sur la fiche. Cette page fait partie de <a href="https://placeia.ch/">Place IA</a>.</p>
+  <p class="foot">Le tri reprend le public, la durée, la langue et l'acteur du catalogue. Une offre peut correspondre à plusieurs profils. La liste complète comprend aussi les ateliers destinés aux enseignants et les programmes connexes, signalés sur la fiche. Les durées marquées « à confirmer » viennent du catalogue source. Les sessions en anglais avec le français sur demande le précisent sur la fiche. Cette page fait partie de <a href="https://placeia.ch/">Place IA</a>.</p>
 </main>
 <script src="../catalogue.js" data-catalog></script>
 <script>
@@ -406,6 +416,7 @@ let profil = "";
 let duree = "";
 let langue = "";
 let forme = "";
+let acteur = "";
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({
@@ -436,6 +447,7 @@ function matchesForme(o) {
 function visible(o) {
   if (profil && !profilesOf(o).includes(profil)) return false;
   if (duree && durationOf(o) !== duree) return false;
+  if (acteur && o.org_key !== acteur) return false;
   if (!matchesLang(o) || !matchesForme(o)) return false;
   return true;
 }
@@ -462,7 +474,7 @@ function flagsHtml(o) {
 
 function summaryText(n) {
   const total = DATA.offers.length;
-  const active = profil || duree || langue || forme;
+  const active = profil || duree || langue || forme || acteur;
   if (!active) return total + " formations, sans filtre.";
   const bits = [];
   const p = PROFILS.find((x) => x.id === profil);
@@ -473,6 +485,7 @@ function summaryText(n) {
   if (d && d.phrase) bits.push(d.phrase);
   if (l && l.phrase) bits.push(l.phrase);
   if (f && f.phrase) bits.push(f.phrase);
+  if (acteur) bits.push("chez " + acteur);
   const word = n === 1 ? "formation" : "formations";
   return n + " " + word + " : " + bits.join(", ") + ".";
 }
@@ -480,9 +493,10 @@ function summaryText(n) {
 function renderFilters() {
   const bind = (elId, options, current, set) => {
     const el = document.getElementById(elId);
-    el.innerHTML = options.map((opt) =>
-      `<button type="button" data-id="${opt.id}" aria-pressed="${opt.id === current ? "true" : "false"}"${opt.title ? ` title="${esc(opt.title)}"` : ""}>${esc(opt.label)}</button>`
-    ).join("");
+    el.innerHTML = options.map((opt) => {
+      const mark = opt.color ? `<span class="swatch" style="background:${esc(opt.color)}"></span>` : "";
+      return `<button type="button" data-id="${esc(opt.id)}" aria-pressed="${opt.id === current ? "true" : "false"}"${opt.title ? ` title="${esc(opt.title)}"` : ""}>${mark}${esc(opt.label)}</button>`;
+    }).join("");
     el.querySelectorAll("button").forEach((btn) => {
       btn.addEventListener("click", () => {
         set(btn.dataset.id || "");
@@ -494,6 +508,10 @@ function renderFilters() {
   bind("f-duree", DUREES, duree, (v) => { duree = v; });
   bind("f-langue", LANGUES, langue, (v) => { langue = v; });
   bind("f-forme", FORMES, forme, (v) => { forme = v; });
+  const acteurs = [{ id: "", label: "Tous les acteurs" }].concat(
+    DATA.orgs.map((o) => ({ id: o.id, label: o.id, color: o.color }))
+  );
+  bind("f-acteur", acteurs, acteur, (v) => { acteur = v; });
 }
 
 function cardHtml(o) {
@@ -522,10 +540,10 @@ function render() {
   renderFilters();
   const offers = DATA.offers.filter(visible);
   document.getElementById("summary").textContent = summaryText(offers.length);
-  document.getElementById("show-all").hidden = !(profil || duree || langue || forme);
+  document.getElementById("show-all").hidden = !(profil || duree || langue || forme || acteur);
   const list = document.getElementById("list");
   if (!offers.length) {
-    list.innerHTML = `<div class="empty"><p>Aucune formation ne correspond à ces trois réponses. Élargissez une question, ou affichez l'ensemble du catalogue.</p></div>`;
+    list.innerHTML = `<div class="empty"><p>Aucune formation ne correspond à ces réponses. Élargissez une question, ou affichez l'ensemble du catalogue.</p></div>`;
     return;
   }
   list.innerHTML = GROUPS.map((g) => {
@@ -546,6 +564,7 @@ document.getElementById("show-all").addEventListener("click", () => {
   duree = "";
   langue = "";
   forme = "";
+  acteur = "";
   render();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
