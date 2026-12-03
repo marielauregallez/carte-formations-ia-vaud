@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cartographie formations IA — Canton de Vaud</title>
+<style>
+  :root {
+    --bg: #f7f4ef;
+    --ink: #1c1917;
+    --muted: #57534e;
+    --line: #d6d3d1;
+    --card: #fffcf7;
+    --accent: #0B3D5C;
+    --cluster: rgba(192, 57, 43, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.45;
+  }
+  header {
+    padding: 28px 32px 12px;
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.55rem;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    color: var(--muted);
+    max-width: 70ch;
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  nav.tabs {
+    display: flex;
+    gap: 8px;
+    padding: 16px 32px;
+    max-width: 1280px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+  }
+  nav.tabs button {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink);
+    padding: 8px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  nav.tabs button[aria-selected="true"] {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  main {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 32px 48px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+    gap: 20px;
+    align-items: start;
+  }
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  @media (max-width: 720px) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+      gap: 12px;
+    }
+    .map-wrap { min-height: 380px; }
+  }
+  @media (max-width: 560px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .map-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.25 / 1;
+    min-height: 520px;
+  }
+  svg.map {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .axis-label {
+    fill: var(--muted);
+    font-size: 12px;
+  }
+  .tick {
+    fill: var(--muted);
+    font-size: 11px;
+  }
+  .dot {
+    cursor: pointer;
+    stroke: #fff;
+    stroke-width: 1.5;
+    opacity: 0.92;
+  }
+  .dot.dim { opacity: 0.12; }
+  .dot.lit {
+    opacity: 1;
+    stroke: var(--ink);
+    stroke-width: 2.2;
+  }
+  .dot.active {
+    stroke: var(--ink);
+    stroke-width: 3;
+    opacity: 1;
+  }
+  .cluster-zone {
+    fill: var(--cluster);
+    stroke: rgba(192, 57, 43, 0.25);
+    stroke-dasharray: 4 3;
+  }
+  .cluster-label {
+    fill: #922B21;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .legend {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 420px;
+    overflow: auto;
+  }
+  .legend label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+  .detail {
+    position: relative;
+  }
+  .detail h2 {
+    font-size: 1rem;
+    margin: 0 110px 8px 0;
+  }
+  .detail-top-right {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .duree-tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 500;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px 9px;
+    background: #1c1917;
+    color: #fffcf7;
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+  .duree-tag.soft {
+    background: #fff;
+    color: var(--ink);
+  }
+  .lang-flags {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .lang-flag {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex: 0 0 auto;
+    box-shadow: 0 0 0 1px rgba(28, 25, 23, 0.12);
+    background: #fff;
+  }
+  .lang-flag img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+  }
+  .detail p {
+    margin: 0 0 8px;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .detail .meta {
+    font-size: 0.82rem;
+    color: var(--ink);
+  }
+  .detail a {
+    color: var(--accent);
+    font-size: 0.85rem;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .chip {
+    font-size: 0.72rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+    background: #fff;
+  }
+  table.matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    background: var(--card);
+  }
+  table.matrix th, table.matrix td {
+    border: 1px solid var(--line);
+    padding: 8px;
+    text-align: center;
+    vertical-align: top;
+  }
+  table.matrix th {
+    background: #eeeae4;
+    font-weight: 500;
+  }
+  table.matrix th.org {
+    text-align: left;
+    min-width: 120px;
+    position: sticky;
+    left: 0;
+    background: #eeeae4;
+    z-index: 1;
+  }
+  table.matrix td.org {
+    text-align: left;
+    font-weight: 500;
+    position: sticky;
+    left: 0;
+    background: var(--card);
+  }
+  table.matrix td.hot {
+    background: #fde8e6;
+    cursor: pointer;
+  }
+  table.matrix td.warm {
+    background: #fdf2e9;
+    cursor: pointer;
+  }
+  table.matrix td.cool {
+    background: #eaf6f2;
+    cursor: pointer;
+  }
+  table.matrix td.empty {
+    color: #a8a29e;
+  }
+  .matrix-wrap {
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .note {
+    margin-top: 12px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .filter-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .filter-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 12px;
+    align-items: start;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .filter-row .filter-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding-top: 8px;
+  }
+  .filter-row .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+  }
+  .filters button {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .org-card .filter-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .org-card .filters {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    max-height: none;
+    overflow: visible;
+  }
+  .org-card .filters button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    width: 100%;
+  }
+  .org-card .filters .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+  }
+  @media (max-width: 720px) {
+    .filter-row {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .filter-row .filter-label { padding-top: 0; }
+    .org-card .filters {
+      max-height: min(320px, 45vh);
+      overflow: auto;
+    }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Cartographie des formations IA — Canton de Vaud</h1>
+  <p class="sub">
+    Vue des zones de couverture dense entre acteurs éligibles
+    (académique, public, eduQua). <span id="offer-count">63</span> offres positionnées.
+    Les zones rouge pâle marquent les concentrations thématiques.
+  </p>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Vues">
+  <button role="tab" id="tab-map" aria-selected="true" aria-controls="panel-map">Carte de positionnement</button>
+  <button role="tab" id="tab-matrix" aria-selected="false" aria-controls="panel-matrix">Matrice acteurs × thèmes</button>
+</nav>
+
+<main>
+  <section id="panel-map" class="panel active" role="tabpanel" aria-labelledby="tab-map">
+    <div class="filter-stack">
+      <div class="filter-row">
+        <div class="filter-label">Public</div>
+        <div class="filters" id="audience-filters" aria-label="Filtrer par type de formation"></div>
+      </div>
+      <div class="filter-row">
+        <div class="filter-label">Thème</div>
+        <div class="filters" id="theme-filters" aria-label="Filtrer par thème"></div>
+      </div>
+    </div>
+    <div class="layout">
+      <div class="card">
+        <div class="map-wrap">
+          <svg class="map" id="map" viewBox="0 0 1000 780" role="img" aria-label="Carte public versus intensite des offres IA"></svg>
+        </div>
+      </div>
+      <div class="side-panel">
+        <div class="card detail" id="detail">
+          <h2>Sélectionnez une offre</h2>
+          <p>Survolez ou cliquez un point. Utilisez les filtres Public, Thème et Organisme.</p>
+        </div>
+        <div class="card org-card">
+          <div class="filter-label">Organisme</div>
+          <div class="filters" id="org-filters" aria-label="Filtrer par organisme"></div>
+        </div>
+      </div>
+    </div>
+    <p class="note">
+      Axes dérivés du catalogue (pas une mesure officielle) :
+      horizontal = public cible, vertical = durée réelle (jours de cours / durée du parcours).
+      Ex. : Pilote CEFCO = Diplôme 102 h (au-dessus du Certificat Gestionnaire et des diplômes SAWI ~39 h ; sous CAS / brevet).
+      La Cohorte IA Innovaud est un parcours collectif sans diplôme officiel. Trust4SMEs est connexe (cyber).
+    </p>
+  </section>
+
+  <section id="panel-matrix" class="panel" role="tabpanel" aria-labelledby="tab-matrix">
+    <div class="card">
+      <p class="sub" style="margin-bottom:12px">
+        Nombre d’offres par acteur et thème. Rouge = zone dense (≥3), orange = 2, vert = 1.
+        Cliquez une case pour lister les offres.
+      </p>
+      <div class="matrix-wrap">
+        <table class="matrix" id="matrix"></table>
+      </div>
+      <div id="matrix-detail" class="note"></div>
+    </div>
+  </section>
+</main>
+
+<script src="../catalogue.js" data-catalog></script>
+<script>
+let DATA = window.CATALOGUE;
+
+const X_LABELS = [
+  [1.2, "Grand public /\nenseignants"],
+  [2.2, "Collaborateur\nmétier"],
+  [3.3, "Manager /\npraticien"],
+  [4.2, "Décideur /\nboard"],
+  [5.0, "Expert\ntechnique"]
+];
+const Y_LABELS = [
+  [1.2, "Atelier (≤1 j.)"],
+  [1.9, "2 jours"],
+  [2.5, "Formation courte (3–5 j.)"],
+  [3.0, "Certificat / diplôme court"],
+  [3.35, "Parcours moyen (mois)"],
+  [3.55, "Diplôme (~100 h)"],
+  [4.0, "CAS / DAS / brevet"]
+];
+
+const CLUSTERS = [
+  {id:"initiation", x:1.3, y:1.05, w:1.5, h:0.55, label:"Initiation GenAI"},
+  {id:"decideurs", x:3.7, y:2.35, w:1.0, h:0.55, label:"Décideurs (3–5 j.)"},
+  {id:"mlops", x:4.6, y:1.2, w:0.7, h:0.9, label:"MLOps"},
+  {id:"gouvernance", x:3.0, y:1.7, w:1.0, h:0.7, label:"Gouvernance"},
+  {id:"praticien", x:2.0, y:3.05, w:1.4, h:0.55, label:"Praticien (parcours)"}
+];
+
+let activeTheme = null;
+let activeAudience = null; // null | "individu" | "entreprise"
+let activeOrg = null; // null = tous
+let selectedId = null;
+
+function xScale(v) { return 110 + (v - 1) * 180; }
+function yScale(v) { return 680 - (v - 1) * 170; }
+
+function isOfferVisible(o) {
+  const visibleOrg = !activeOrg || o.org_key === activeOrg;
+  const visibleTheme = !activeTheme || o.themes.includes(activeTheme);
+  const visibleAudience = matchesAudience(o);
+  return visibleOrg && visibleTheme && visibleAudience;
+}
+
+function lightMatchingOffers() {
+  const matches = DATA.offers.filter(isOfferVisible);
+  if (activeOrg || activeTheme || activeAudience) {
+    if (matches.length === 1) {
+      selectedId = matches[0].id;
+      showDetail(matches[0], { skipMap: true });
+    } else if (selectedId != null && !matches.some(o => o.id === selectedId)) {
+      selectedId = null;
+      const el = document.getElementById("detail");
+      el.innerHTML = `<h2>${matches.length} offres</h2><p>Plusieurs points correspondent au filtre. Cliquez un point pour le détail.</p>`;
+    }
+  }
+}
+
+function renderOrgFilters() {
+  const el = document.getElementById("org-filters");
+  if (!el) return;
+  const buttons = [`<button type="button" data-org="" aria-pressed="${activeOrg ? "false" : "true"}">Tous les organismes</button>`]
+    .concat(DATA.orgs.map(o =>
+      `<button type="button" data-org="${o.id}" aria-pressed="${activeOrg === o.id ? "true" : "false"}"><span class="swatch" style="background:${o.color}"></span><span>${o.id}</span></button>`
+    ));
+  el.innerHTML = buttons.join("");
+  el.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeOrg = btn.dataset.org || null;
+      el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      lightMatchingOffers();
+      renderMap();
+    });
+  });
+}
+
+
+function renderAudienceFilters() {
+  const el = document.getElementById("audience-filters");
+  if (!el) return;
+  const opts = [
+    ["", "Tous les publics"],
+    ["individu", "Formation individuelle"],
+    ["entreprise", "Formation entreprise"]
+  ];
+  el.innerHTML = opts.map(([id, label], i) =>
+    `<button type="button" data-audience="${id}" aria-pressed="${(id || "") === (activeAudience || "") ? "true" : "false"}">${label}</button>`
+  ).join("");
+  el.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeAudience = btn.dataset.audience || null;
+      el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      lightMatchingOffers();
+      renderMap();
+    });
+  });
+}
+
+function matchesAudience(o) {
+  if (!activeAudience) return true;
+  if (activeAudience === "individu") return !!o.audience_individu;
+  if (activeAudience === "entreprise") return !!o.audience_entreprise;
+  return true;
+}
+
+function renderThemeFilters() {
+  const el = document.getElementById("theme-filters");
+  const buttons = [`<button type="button" data-theme="" aria-pressed="${activeTheme ? "false" : "true"}">Tous les thèmes</button>`]
+    .concat(DATA.themes.map(t => `<button type="button" data-theme="${t.id}" aria-pressed="${activeTheme === t.id ? "true" : "false"}">${t.label}</button>`));
+  el.innerHTML = buttons.join("");
+  el.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeTheme = btn.dataset.theme || null;
+      el.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      lightMatchingOffers();
+      renderMap();
+    });
+  });
+}
+
+function langFlagsHtml(o) {
+  const codes = o.lang_codes || [];
+  if (!codes.length) return "";
+  const src = { FR: "assets/flag-fr.png", EN: "assets/flag-en.png" };
+  const label = { FR: "Français", EN: "Anglais" };
+  return `<div class="lang-flags" aria-label="Langue: ${o.langue_label || codes.join(" / ")}">` +
+    codes.map(c => `<span class="lang-flag" title="${label[c] || c}"><img src="${src[c]}" alt="${label[c] || c}" /></span>`).join("") +
+    `</div>`;
+}
+
+function dureeTagHtml(o) {
+  const tag = o.duree_tag || "";
+  if (!tag) return "";
+  const soft = ["autorythme", "à confirmer", "parcours long", "parcours hybride", "certificat", "2 mois", "2 mois", "1 sem.", "10–12 mois", "39 h / 2 mois", "31 h / 2 mois"].includes(tag);
+  const cls = soft ? "duree-tag soft" : "duree-tag";
+  const title = o.duree || tag;
+  return `<span class="${cls}" title="${title}">${tag}</span>`;
+}
+
+function showDetail(o, opts = {}) {
+  selectedId = o ? o.id : null;
+  const el = document.getElementById("detail");
+  if (!o) {
+    el.innerHTML = `<h2>Sélectionnez une offre</h2><p>Survolez ou cliquez un point.</p>`;
+    if (!opts.skipMap) renderMap();
+    return;
+  }
+  const themes = o.themes.map(t => DATA.themes.find(x => x.id === t)?.label || t);
+  const extra = (o.fiche_tags || []);
+  const chips = themes.concat(extra);
+  el.innerHTML = `
+    <div class="detail-top-right">${dureeTagHtml(o)}${langFlagsHtml(o)}</div>
+    <h2>${o.nom}</h2>
+    <p class="meta"><strong>${o.org_key}</strong> · ${o.cat} · ${o.public}</p>
+    <p>${o.desc || ""}</p>
+    <div class="chips">${chips.map(t => `<span class="chip">${t}</span>`).join("")}</div>
+    ${o.lien ? `<p style="margin-top:10px"><a href="${o.lien}" target="_blank" rel="noopener">Ouvrir la fiche</a></p>` : ""}
+    ${o.connexe ? `<p class="note">Offre connexe (cyber), hors IA pure.</p>` : ""}
+  `;
+  if (!opts.skipMap) renderMap();
+}
+
+function renderMap() {
+  const countEl = document.getElementById("offer-count");
+  if (countEl) countEl.textContent = String(DATA.offers.length);
+  const svg = document.getElementById("map");
+  const pad = 40;
+  let html = "";
+  // axes
+  html += `<line x1="110" y1="680" x2="940" y2="680" stroke="#a8a29e" stroke-width="1.5" />`;
+  html += `<line x1="110" y1="680" x2="110" y2="60" stroke="#a8a29e" stroke-width="1.5" />`;
+  html += `<text class="axis-label" x="520" y="755" text-anchor="middle">Public cible →</text>`;
+  html += `<text class="axis-label" x="28" y="370" text-anchor="middle" transform="rotate(-90 28 370)">Intensité / durée →</text>`;
+
+  X_LABELS.forEach(([v, label]) => {
+    const x = xScale(v);
+    html += `<line x1="${x}" y1="680" x2="${x}" y2="688" stroke="#a8a29e" />`;
+    const lines = label.split("\\n");
+    lines.forEach((ln, i) => {
+      html += `<text class="tick" x="${x}" y="${705 + i*14}" text-anchor="middle">${ln}</text>`;
+    });
+  });
+  Y_LABELS.forEach(([v, label]) => {
+    const y = yScale(v);
+    html += `<line x1="102" y1="${y}" x2="110" y2="${y}" stroke="#a8a29e" />`;
+    html += `<text class="tick" x="96" y="${y+4}" text-anchor="end">${label}</text>`;
+  });
+
+  // clusters
+  CLUSTERS.forEach(c => {
+    if (activeTheme && activeTheme !== c.id && !(activeTheme === "llm" && c.id === "initiation") && !(activeTheme === "technique" && c.id === "mlops")) {
+      // still show all clusters lightly unless filtered hard
+    }
+    const x = xScale(c.x);
+    const y = yScale(c.y + c.h);
+    const w = c.w * 180;
+    const h = c.h * 170;
+    const emphasize = !activeTheme || activeTheme === c.id ||
+      (activeTheme === "llm" && c.id === "initiation") ||
+      (activeTheme === "technique" && c.id === "mlops");
+    html += `<rect class="cluster-zone" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" opacity="${emphasize ? 1 : 0.25}" />`;
+    html += `<text class="cluster-label" x="${x + 8}" y="${y + 16}" opacity="${emphasize ? 1 : 0.35}">${c.label}</text>`;
+  });
+
+  const filterOn = !!(activeOrg || activeTheme || activeAudience);
+  DATA.offers.forEach(o => {
+    const visible = isOfferVisible(o);
+    const dim = !visible;
+    const lit = visible && filterOn;
+    const cx = xScale(o.x);
+    const cy = yScale(o.y);
+    const r = o.cat.startsWith("Certificat") ? 9 : o.cat === "Workshop" ? 6 : 7.5;
+    const cls = ["dot", dim ? "dim" : "", lit ? "lit" : "", selectedId === o.id ? "active" : ""].join(" ");
+    html += `<circle class="${cls}" data-id="${o.id}" cx="${cx}" cy="${cy}" r="${r}" fill="${o.color}">
+      <title>${o.nom.replace(/"/g, "'")} — ${o.org_key}</title>
+    </circle>`;
+  });
+
+  svg.innerHTML = html;
+  svg.querySelectorAll(".dot").forEach(dot => {
+    const o = DATA.offers[+dot.dataset.id];
+    dot.addEventListener("mouseenter", () => showDetail(o));
+    dot.addEventListener("click", () => showDetail(o));
+  });
+}
+
+function renderMatrix() {
+  const table = document.getElementById("matrix");
+  let head = `<tr><th class="org">Acteur</th>` + DATA.themes.map(t => `<th>${t.label}</th>`).join("") + `</tr>`;
+  let body = DATA.orgs.map(org => {
+    const cells = DATA.themes.map(t => {
+      const names = DATA.matrix[org.id][t.id] || [];
+      const n = names.length;
+      const cls = n >= 3 ? "hot" : n === 2 ? "warm" : n === 1 ? "cool" : "empty";
+      const title = names.join(" | ").replace(/"/g, "'");
+      return `<td class="${cls}" data-org="${org.id}" data-theme="${t.id}" title="${title}">${n || "·"}</td>`;
+    }).join("");
+    return `<tr><td class="org"><span class="swatch" style="display:inline-block;margin-right:6px;background:${org.color}"></span>${org.id}</td>${cells}</tr>`;
+  }).join("");
+  table.innerHTML = head + body;
+  table.querySelectorAll("td[data-org]").forEach(td => {
+    td.addEventListener("click", () => {
+      const names = DATA.matrix[td.dataset.org][td.dataset.theme] || [];
+      const label = DATA.themes.find(t => t.id === td.dataset.theme)?.label;
+      const box = document.getElementById("matrix-detail");
+      if (!names.length) {
+        box.textContent = `${td.dataset.org} × ${label} : aucune offre.`;
+        return;
+      }
+      box.innerHTML = `<strong>${td.dataset.org} × ${label}</strong> (${names.length})<br>` +
+        names.map(n => `• ${n}`).join("<br>");
+    });
+  });
+}
+
+// tabs
+document.getElementById("tab-map").addEventListener("click", () => {
+  document.getElementById("tab-map").setAttribute("aria-selected", "true");
+  document.getElementById("tab-matrix").setAttribute("aria-selected", "false");
+  document.getElementById("panel-map").classList.add("active");
+  document.getElementById("panel-matrix").classList.remove("active");
+});
+document.getElementById("tab-matrix").addEventListener("click", () => {
+  document.getElementById("tab-matrix").setAttribute("aria-selected", "true");
+  document.getElementById("tab-map").setAttribute("aria-selected", "false");
+  document.getElementById("panel-matrix").classList.add("active");
+  document.getElementById("panel-map").classList.remove("active");
+});
+
+renderOrgFilters();
+renderAudienceFilters();
+renderThemeFilters();
+renderMap();
+renderMatrix();
+
+let catalogStamp = window.CATALOGUE_STAMP;
+setInterval(() => {
+  const current = document.querySelector("script[data-catalog]");
+  if (!current) return;
+  const next = document.createElement("script");
+  next.src = current.getAttribute("src").split("?")[0] + "?t=" + Date.now();
+  next.onload = () => {
+    if (window.CATALOGUE_STAMP !== catalogStamp) {
+      catalogStamp = window.CATALOGUE_STAMP;
+      DATA = window.CATALOGUE;
+      renderOrgFilters(); renderAudienceFilters(); renderThemeFilters(); renderMap(); renderMatrix();
+    }
+    next.remove();
+  };
+  next.onerror = () => next.remove();
+  document.body.appendChild(next);
+}, 2000);
+</script>
+</body>
+</html>

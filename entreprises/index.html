@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Choisir une formation IA, entreprises</title>
+<style>
+  :root {
+    --bg: #f7f4ef;
+    --ink: #1c1917;
+    --muted: #57534e;
+    --line: #d6d3d1;
+    --card: #fffcf7;
+    --accent: #0B3D5C;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.45;
+  }
+  header, .chooser, main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  header { padding-top: 28px; padding-bottom: 8px; }
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0 0 8px;
+  }
+  .sub { color: var(--muted); max-width: 68ch; margin: 0; font-size: 0.98rem; }
+  .chooser {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg);
+    padding-top: 14px;
+    padding-bottom: 10px;
+  }
+  .dim-label {
+    width: 100%;
+    margin: 0 0 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  fieldset {
+    border: 1px solid var(--line);
+    background: var(--card);
+    border-radius: 12px;
+    margin: 0 0 8px;
+    padding: 10px 12px 12px;
+  }
+  legend {
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 0 6px;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filters button, .text-btn {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 0.86rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .filters button:focus-visible, .text-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .results-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 2px 2px;
+    flex-wrap: wrap;
+  }
+  .results-bar p { margin: 0; font-size: 0.92rem; }
+  .text-btn[hidden] { display: none; }
+  main { padding-bottom: 56px; }
+  .group { margin-top: 26px; }
+  .group h2 {
+    font-size: 1.12rem;
+    font-weight: 600;
+    margin: 0 0 2px;
+  }
+  .group h2 span {
+    font-weight: 500;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 0.86rem; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+  article.offer {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--c, var(--accent));
+    border-radius: 12px;
+    padding: 14px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .offer-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .org {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: 0.82rem;
+    color: var(--muted);
+    min-width: 0;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex: 0 0 auto;
+  }
+  .offer-marks { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+  .duree-tag {
+    font-size: 0.72rem;
+    border-radius: 999px;
+    padding: 3px 8px;
+    background: var(--ink);
+    color: var(--card);
+    white-space: nowrap;
+  }
+  .duree-tag.soft { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .lang-flags { display: flex; gap: 4px; }
+  .lang-flag {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(28, 25, 23, 0.12);
+    background: #fff;
+  }
+  .lang-flag img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .offer h3 { font-size: 1rem; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .offer .desc { margin: 0; font-size: 0.88rem; color: var(--muted); }
+  .meta { margin: 0; font-size: 0.8rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 0.72rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 2px 8px;
+    background: #fff;
+  }
+  .offer a { color: var(--accent); font-size: 0.86rem; margin-top: auto; }
+  .empty {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .foot {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    max-width: 75ch;
+  }
+  @media (max-width: 720px) {
+    .chooser { position: static; }
+    header, .chooser, main { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Choisir une formation IA</h1>
+  <p class="sub">Canton de Vaud. Trois questions pour repérer une offre adaptée à votre entreprise. Sans réponse, le catalogue complet est affiché, des formations les plus courtes aux parcours les plus longs.</p>
+</header>
+<div class="chooser">
+  <fieldset>
+    <legend>Qui former ?</legend>
+    <div class="filters" id="f-profil"></div>
+  </fieldset>
+  <fieldset>
+    <legend>Combien de temps peut-on y consacrer ?</legend>
+    <div class="filters" id="f-duree"></div>
+  </fieldset>
+  <fieldset>
+    <legend>En quelle langue, et sous quelle forme ?</legend>
+    <p class="dim-label">Langue</p>
+    <div class="filters" id="f-langue"></div>
+    <p class="dim-label" style="margin-top:10px">Forme</p>
+    <div class="filters" id="f-forme"></div>
+  </fieldset>
+  <div class="results-bar">
+    <p id="summary"></p>
+    <button type="button" class="text-btn" id="show-all" hidden>Voir toutes les formations</button>
+  </div>
+</div>
+<main>
+  <div id="list"></div>
+  <p class="foot">Le tri reprend le public, la durée et la langue du catalogue. Une offre peut correspondre à plusieurs profils. La liste complète comprend aussi les ateliers destinés aux enseignants et les programmes connexes, signalés sur la fiche. Les durées marquées « à confirmer » viennent du catalogue source. Les sessions en anglais avec le français sur demande le précisent sur la fiche.</p>
+</main>
+<script src="../catalogue.js" data-catalog></script>
+<script>
+let DATA = window.CATALOGUE;
+function profilesOf(o) {
+  const themes = o.themes || [];
+  const x = o.x;
+  const p = new Set();
+  const enseignant = o.org_key === "EPFL LEARN";
+  if (!enseignant && x >= 1.65 && x < 2.85) p.add("metier");
+  if (!enseignant && themes.includes("vertical") && x >= 1.65) p.add("metier");
+  if (themes.includes("initiation") && o.cat === "Parcours libre") p.add("metier");
+  if (
+    themes.includes("initiation") &&
+    !themes.includes("decideurs") &&
+    !themes.includes("technique") &&
+    !themes.includes("mlops") &&
+    !enseignant &&
+    durationOf(o) !== "parcours"
+  ) {
+    p.add("metier");
+  }
+  if (x >= 2.5 && x < 3.9) p.add("managers");
+  if (themes.includes("praticien") && x >= 2.5) p.add("managers");
+  if (
+    themes.includes("decideurs") ||
+    (x >= 3.7 && x < 4.75) ||
+    (themes.includes("gouvernance") && !themes.includes("technique") && x >= 2.5)
+  ) {
+    p.add("direction");
+  }
+  if ((themes.includes("technique") || themes.includes("mlops")) && x >= 3.4) p.add("technique");
+  if (x >= 4.75) p.add("technique");
+  return [...p];
+}
+function durationOf(o) {
+  const tag = o.duree_tag || "";
+  const cat = o.cat || "";
+  if (/mois/i.test(tag) || cat.startsWith("Certificat") || tag === "certificat") return "parcours";
+  const days = o.duree_jours;
+  if (typeof days === "number") {
+    if (days <= 1) return "seance";
+    if (days <= 5) return "quelques";
+    return "parcours";
+  }
+  if (cat.startsWith("Programme") && o.y >= 2.9) return "parcours";
+  if (tag === "autorythme") return o.y >= 3 ? "parcours" : "seance";
+  if (tag === "sprint" || tag === "1 sem.") return "quelques";
+  if (o.y >= 2.9) return "parcours";
+  if (o.y >= 1.7) return "quelques";
+  return "seance";
+}
+
+const PROFILS = [
+  { id: "", label: "Tous les profils" },
+  { id: "direction", label: "Direction", phrase: "pour la direction" },
+  { id: "managers", label: "Managers", phrase: "pour les managers" },
+  { id: "metier", label: "Équipes métier", phrase: "pour les équipes métier" },
+  { id: "technique", label: "Profils techniques", phrase: "pour les profils techniques" }
+];
+const DUREES = [
+  { id: "", label: "Toutes les durées" },
+  { id: "seance", label: "Une séance", phrase: "en une séance", title: "Demi-journée ou journée" },
+  { id: "quelques", label: "Quelques jours", phrase: "sur quelques jours", title: "De 2 à 5 jours, ou une semaine courte" },
+  { id: "parcours", label: "Un parcours", phrase: "sur un parcours de plusieurs semaines", title: "Certificat, diplôme ou programme sur plusieurs semaines ou mois" }
+];
+const LANGUES = [
+  { id: "", label: "Toutes les langues" },
+  { id: "FR", label: "Français", phrase: "en français" },
+  { id: "EN", label: "Anglais", phrase: "en anglais" }
+];
+const FORMES = [
+  { id: "", label: "Toutes les formes" },
+  { id: "groupe", label: "Groupe en entreprise", phrase: "pour un groupe en entreprise" },
+  { id: "individu", label: "Inscription individuelle", phrase: "en inscription individuelle" }
+];
+const GROUPS = [
+  { id: "seance", title: "Une séance", hint: "Demi-journée ou journée pour se mettre en route." },
+  { id: "quelques", title: "Quelques jours", hint: "De 2 à 5 jours, ou une semaine courte." },
+  { id: "parcours", title: "Un parcours", hint: "Certificat, diplôme ou programme sur plusieurs semaines ou mois." }
+];
+
+let profil = "";
+let duree = "";
+let langue = "";
+let forme = "";
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function frenchOnRequest(o) {
+  const text = o.langue || "";
+  if ((o.lang_codes || []).includes("FR")) return false;
+  return /sur demande/i.test(text) && (/fran/i.test(text) || /\bFR\b/.test(text));
+}
+
+function matchesLang(o) {
+  if (!langue) return true;
+  if ((o.lang_codes || []).includes(langue)) return true;
+  if (langue === "FR" && frenchOnRequest(o)) return true;
+  return false;
+}
+
+function matchesForme(o) {
+  if (!forme) return true;
+  if (forme === "groupe") return !!o.audience_entreprise;
+  if (forme === "individu") return !!o.audience_individu;
+  return true;
+}
+
+function visible(o) {
+  if (profil && !profilesOf(o).includes(profil)) return false;
+  if (duree && durationOf(o) !== duree) return false;
+  if (!matchesLang(o) || !matchesForme(o)) return false;
+  return true;
+}
+
+function themeLabel(id) {
+  return DATA.themes.find((t) => t.id === id)?.label || id;
+}
+
+function formeLabel(o) {
+  if (o.audience_entreprise && o.audience_individu) return "Inscription individuelle ou groupe";
+  if (o.audience_entreprise) return "Groupe en entreprise";
+  return "Inscription individuelle";
+}
+
+function flagsHtml(o) {
+  const src = { FR: "../assets/flag-fr.png", EN: "../assets/flag-en.png" };
+  const label = { FR: "Français", EN: "Anglais" };
+  const codes = o.lang_codes || [];
+  const flags = codes.map((c) =>
+    `<span class="lang-flag" title="${label[c] || c}"><img src="${src[c]}" alt="${label[c] || c}" /></span>`
+  ).join("");
+  return `<span class="lang-flags">${flags}</span>`;
+}
+
+function summaryText(n) {
+  const total = DATA.offers.length;
+  const active = profil || duree || langue || forme;
+  if (!active) return total + " formations, sans filtre.";
+  const bits = [];
+  const p = PROFILS.find((x) => x.id === profil);
+  const d = DUREES.find((x) => x.id === duree);
+  const l = LANGUES.find((x) => x.id === langue);
+  const f = FORMES.find((x) => x.id === forme);
+  if (p && p.phrase) bits.push(p.phrase);
+  if (d && d.phrase) bits.push(d.phrase);
+  if (l && l.phrase) bits.push(l.phrase);
+  if (f && f.phrase) bits.push(f.phrase);
+  const word = n === 1 ? "formation" : "formations";
+  return n + " " + word + " : " + bits.join(", ") + ".";
+}
+
+function renderFilters() {
+  const bind = (elId, options, current, set) => {
+    const el = document.getElementById(elId);
+    el.innerHTML = options.map((opt) =>
+      `<button type="button" data-id="${opt.id}" aria-pressed="${opt.id === current ? "true" : "false"}"${opt.title ? ` title="${esc(opt.title)}"` : ""}>${esc(opt.label)}</button>`
+    ).join("");
+    el.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        set(btn.dataset.id || "");
+        render();
+      });
+    });
+  };
+  bind("f-profil", PROFILS, profil, (v) => { profil = v; });
+  bind("f-duree", DUREES, duree, (v) => { duree = v; });
+  bind("f-langue", LANGUES, langue, (v) => { langue = v; });
+  bind("f-forme", FORMES, forme, (v) => { forme = v; });
+}
+
+function cardHtml(o) {
+  const soft = ["autorythme", "à confirmer", "certificat", "sprint", "1 sem.", "2 mois", "10–12 mois"].includes(o.duree_tag);
+  const chips = []
+    .concat(o.themes.map(themeLabel))
+    .concat(o.fiche_tags || []);
+  if (o.connexe) chips.push("Offre connexe, cybersécurité");
+  if (frenchOnRequest(o)) chips.push("Français sur demande");
+  chips.push(formeLabel(o));
+  const niveau = o.niveau ? ` · ${esc(o.niveau)}` : "";
+  return `<article class="offer" style="--c:${o.color}">
+    <div class="offer-top">
+      <div class="org"><span class="swatch" style="background:${o.color}"></span><span>${esc(o.org)}</span></div>
+      <div class="offer-marks">${flagsHtml(o)}<span class="duree-tag${soft ? " soft" : ""}" title="${esc(o.duree)}">${esc(o.duree_tag || "")}</span></div>
+    </div>
+    <h3>${esc(o.nom)}</h3>
+    <p class="desc">${esc(o.desc || "")}</p>
+    <p class="meta">${esc(o.cat)}${niveau} · ${esc(o.duree || "")}</p>
+    <div class="chips">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>
+    ${o.lien ? `<a href="${esc(o.lien)}" target="_blank" rel="noopener">Voir l'offre</a>` : ""}
+  </article>`;
+}
+
+function render() {
+  renderFilters();
+  const offers = DATA.offers.filter(visible);
+  document.getElementById("summary").textContent = summaryText(offers.length);
+  document.getElementById("show-all").hidden = !(profil || duree || langue || forme);
+  const list = document.getElementById("list");
+  if (!offers.length) {
+    list.innerHTML = `<div class="empty"><p>Aucune formation ne correspond à ces trois réponses. Élargissez une question, ou affichez l'ensemble du catalogue.</p></div>`;
+    return;
+  }
+  list.innerHTML = GROUPS.map((g) => {
+    const items = offers
+      .filter((o) => durationOf(o) === g.id)
+      .sort((a, b) => (a.duree_jours ?? 999) - (b.duree_jours ?? 999) || a.nom.localeCompare(b.nom, "fr"));
+    if (!items.length) return "";
+    return `<section class="group">
+      <h2>${g.title} <span>${items.length}</span></h2>
+      <p class="hint">${g.hint}</p>
+      <div class="cards">${items.map(cardHtml).join("")}</div>
+    </section>`;
+  }).join("");
+}
+
+document.getElementById("show-all").addEventListener("click", () => {
+  profil = "";
+  duree = "";
+  langue = "";
+  forme = "";
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+render();
+
+let catalogStamp = window.CATALOGUE_STAMP;
+setInterval(() => {
+  const current = document.querySelector("script[data-catalog]");
+  if (!current) return;
+  const next = document.createElement("script");
+  next.src = current.getAttribute("src").split("?")[0] + "?t=" + Date.now();
+  next.onload = () => {
+    if (window.CATALOGUE_STAMP !== catalogStamp) {
+      catalogStamp = window.CATALOGUE_STAMP;
+      DATA = window.CATALOGUE;
+      render();
+    }
+    next.remove();
+  };
+  next.onerror = () => next.remove();
+  document.body.appendChild(next);
+}, 2000);
+</script>
+</body>
+</html>
